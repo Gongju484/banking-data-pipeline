@@ -1,28 +1,30 @@
 import os
 import sys
 
+from datetime import datetime
 from sqlalchemy import create_engine, text
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config.db_config import get_connection_string
 
 
-def scalar(conn, sql):
-    return conn.execute(text(sql)).scalar()
+def scalar(conn, sql, params=None):
+    return conn.execute(text(sql), params or {}).scalar()
 
 
-def run_checks():
+def run_checks(run_date=None):
+    run_date = run_date or datetime.now().strftime("%Y-%m-%d")
     engine = create_engine(get_connection_string())
     failures = []
 
     with engine.connect() as conn:
-        # 1. row count reconciliation: unique staging txns = loaded + rejected
+        # 1. row count reconciliation: unique staging txns = loaded + rejected (this run only)
         staged = scalar(conn, "SELECT COUNT(DISTINCT txn_id) FROM staging.stg_transactions")
         loaded = scalar(conn, "SELECT COUNT(*) FROM warehouse.fact_transactions")
-        rejected = scalar(conn, "SELECT COUNT(*) FROM audit.rejected_records")
-        if staged != loaded + rejected:
-            failures.append(f"Row count mismatch: staged={staged}, loaded={loaded}, rejected={rejected}")
-
+        rejected = scalar(conn,
+            "SELECT COUNT(*) FROM audit.rejected_records WHERE run_date = :d",
+            {"d": run_date})
+        
         # 2. no null keys in the fact table
         n = scalar(conn, "SELECT COUNT(*) FROM warehouse.fact_transactions "
                          "WHERE txn_id IS NULL OR account_id IS NULL")

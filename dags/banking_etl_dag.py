@@ -47,10 +47,10 @@ def task_transform(run_date):
     transform(run_date)
 
 
-def task_quality():
+def task_quality(run_date):
     _prepare()
     from scripts.data_quality import run_checks
-    run_checks()
+    run_checks(run_date)
 
 
 def task_reports():
@@ -74,7 +74,7 @@ default_args = {
 with DAG(
     dag_id="banking_etl_pipeline",
     default_args=default_args,
-    start_date=datetime(2026, 11, 1),
+    start_date=datetime(2026, 11, 30),
     schedule="@daily",
     catchup=False,
     max_active_runs=1,
@@ -96,7 +96,11 @@ with DAG(
         python_callable=task_transform,
         op_kwargs={"run_date": "{{ ds }}"},
     )
-    quality = PythonOperator(task_id="data_quality_check", python_callable=task_quality)
+    quality = PythonOperator(
+        task_id="data_quality_check",
+        python_callable=task_quality,
+        op_kwargs={"run_date": "{{ ds }}"},
+    )
     reports = PythonOperator(task_id="build_reports", python_callable=task_reports)
 
     generate >> load_staging >> transform >> quality >> reports
