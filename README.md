@@ -266,6 +266,6 @@ SELECT * FROM reporting.top_customers LIMIT 5;
 
 ## 13. Author
 
-**Your Name**
+**Deepthi Srinivasan**
 Data Engineering course project
-GitHub: `your-username` | LinkedIn: `your-profile`
+GitHub: `Gonju484` | LinkedIn: `https://www.linkedin.com/in/deepthi-srinivasan-98aa20242/`
